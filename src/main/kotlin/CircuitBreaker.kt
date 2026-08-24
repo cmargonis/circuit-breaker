@@ -12,12 +12,12 @@ class CircuitBreaker<T>(val configuration: Configuration, val command: () -> Res
             else OPEN
         }
 
-    operator fun invoke(): Result<T> = when (state) {
+    suspend operator fun invoke(): Result<T> = when (state) {
         OPEN -> Result.failure(OpenCircuitException())
         CLOSED -> executeCommand()
     }
 
-    private fun executeCommand(): Result<T> = try {
+    private suspend fun executeCommand(): Result<T> = try {
         command()
     } catch (exception: Exception) {
         failureCount++
