@@ -1,15 +1,17 @@
 import dev.cmargonis.breaker.CircuitBreaker
+import dev.cmargonis.breaker.Configuration
 import dev.cmargonis.breaker.OpenCircuitException
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
 class CircuitBreakerTest {
 
+    private val defaultConfiguration = Configuration(failureThreshold = 3)
     private lateinit var testedClass: CircuitBreaker
 
     @Test
     fun `given failure threshold not exceeded, when call is successful, then return its result`() {
-        testedClass = CircuitBreaker { "Test success" }
+        testedClass = CircuitBreaker(defaultConfiguration) { "Test success" }
 
         val result = testedClass()
 
@@ -18,7 +20,7 @@ class CircuitBreakerTest {
 
     @Test
     fun `given closed circuit, when tripped, then throw exception on all subsequent calls`() {
-        testedClass = CircuitBreaker { error("Call failed") }
+        testedClass = CircuitBreaker(defaultConfiguration) { error("Call failed") }
 
         val results = mutableListOf<Any>()
         repeat(5) {

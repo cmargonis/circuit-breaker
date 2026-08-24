@@ -3,13 +3,12 @@ package dev.cmargonis.breaker
 import dev.cmargonis.breaker.State.CLOSED
 import dev.cmargonis.breaker.State.OPEN
 
-class CircuitBreaker(val command: () -> Any) {
+class CircuitBreaker(val configuration: Configuration, val command: () -> Any) {
 
-    private val failureThreshold = 3
     private var failureCount = 0
     private val state: State
         get() {
-            return if (failureCount < failureThreshold) CLOSED
+            return if (failureCount < configuration.failureThreshold) CLOSED
             else OPEN
         }
 
@@ -32,3 +31,5 @@ enum class State {
 }
 
 class OpenCircuitException : Exception()
+
+data class Configuration(val failureThreshold: Int)
