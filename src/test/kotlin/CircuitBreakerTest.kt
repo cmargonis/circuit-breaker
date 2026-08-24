@@ -7,15 +7,15 @@ import kotlin.test.assertEquals
 class CircuitBreakerTest {
 
     private val defaultConfiguration = Configuration(failureThreshold = 3)
-    private lateinit var testedClass: CircuitBreaker
+    private lateinit var testedClass: CircuitBreaker<String>
 
     @Test
     fun `given failure threshold not exceeded, when call is successful, then return its result`() {
-        testedClass = CircuitBreaker(defaultConfiguration) { "Test success" }
+        testedClass = CircuitBreaker(defaultConfiguration) { Result.success("Test success") }
 
         val result = testedClass()
 
-        assertEquals("Test success", result)
+        assertEquals("Test success", result.getOrNull())
     }
 
     @Test
@@ -24,7 +24,7 @@ class CircuitBreakerTest {
 
         val results = mutableListOf<Any>()
         repeat(5) {
-            val result = runCatching { testedClass() }
+            val result = testedClass()
             if (result.isFailure) {
                 result.exceptionOrNull()?.let { element -> results.add(element) }
             } else {

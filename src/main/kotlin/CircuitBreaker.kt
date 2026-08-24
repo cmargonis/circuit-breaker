@@ -3,7 +3,7 @@ package dev.cmargonis.breaker
 import dev.cmargonis.breaker.State.CLOSED
 import dev.cmargonis.breaker.State.OPEN
 
-class CircuitBreaker(val configuration: Configuration, val command: () -> Any) {
+class CircuitBreaker<T>(val configuration: Configuration, val command: () -> Result<T>) {
 
     private var failureCount = 0
     private val state: State
@@ -12,16 +12,16 @@ class CircuitBreaker(val configuration: Configuration, val command: () -> Any) {
             else OPEN
         }
 
-    operator fun invoke(): Any = when (state) {
-        OPEN -> throw OpenCircuitException()
+    operator fun invoke(): Result<T> = when (state) {
+        OPEN -> Result.failure(OpenCircuitException())
         CLOSED -> executeCommand()
     }
 
-    private fun executeCommand(): Any = try {
+    private fun executeCommand(): Result<T> = try {
         command()
     } catch (exception: Exception) {
         failureCount++
-        exception
+        Result.failure(exception)
     }
 }
 
