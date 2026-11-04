@@ -4,10 +4,15 @@ import dev.cmargonis.breaker.OpenCircuitException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class CircuitBreakerTest {
 
-    private val defaultConfiguration = Configuration(failureThreshold = 3)
+    private val timeSource = TestTimeSource()
+    private val defaultConfiguration = Configuration(
+        failureThreshold = 3, resetTimeout = 3.seconds, timeSource = timeSource
+    )
     private lateinit var testedClass: CircuitBreaker<String>
 
     @Test
@@ -42,4 +47,31 @@ class CircuitBreakerTest {
         )
         assertEquals(expectedResults, results.map { it::class })
     }
+
+    @Test
+    fun `given open circuit and enough time elapsed since last failure, when call is successful, then return its result`() =
+        runTest {
+            var fakeResult: () -> Result<String> = { error("Call failed") }
+            testedClass = CircuitBreaker(defaultConfiguration) { fakeResult() }
+            val results = mutableListOf<Result<String>>()
+            repeat(4) {
+                val result = testedClass()
+                results.add(result)
+            }
+
+            timeSource.plusAssign(4.seconds)
+            fakeResult = { Result.success("Test success") }
+            results.add(testedClass())
+
+            // Exceptions use reference equality, so compare value or exception class + message.
+            val actual = results.map { it.fold({ value -> value }, { e -> e::class to e.message }) }
+            val expected = listOf(
+                IllegalStateException::class to "Call failed",
+                IllegalStateException::class to "Call failed",
+                IllegalStateException::class to "Call failed",
+                OpenCircuitException::class to null,
+                "Test success"
+            )
+            assertEquals(expected, actual)
+        }
 }
